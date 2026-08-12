@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Photo Compress Master Pro - 원본 포맷 유지 & 사진 용량 최적화</title>
+  <!-- Google Fonts & Font Awesome Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- JSZip 라이브러리 (ZIP 일괄 다운로드용) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-container">
+    <!-- 헤더 -->
+    <header class="app-header">
+      <div class="logo">
+        <div class="logo-icon-wrapper">
+          <i class="fa-solid fa-compress logo-icon"></i>
+          <span class="pro-tag">PRO</span>
+        </div>
+        <div>
+          <h1>Photo Compress Master <span class="gradient-text">PRO</span></h1>
+          <p class="subtitle">초고속 로컬 이미지 용량 축소 • 원본 포맷 그대로 유지 (JPG➔JPG, PNG➔PNG) • 한번에 전체 다운로드</p>
+        </div>
+      </div>
+      <div class="header-badges">
+        <span class="badge badge-privacy"><i class="fa-solid fa-shield-halved"></i> 100% 로컬 보안 (서버 전송 없음)</span>
+        <span class="badge badge-speed"><i class="fa-solid fa-bolt"></i> 멀티 스레드 Canvas Engine</span>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- 탭 컨트롤 패널 -->
+      <section class="control-panel">
+        <!-- 탭 헤더 -->
+        <div class="tab-header">
+          <button type="button" class="tab-btn active" data-tab="tab-compression">
+            <i class="fa-solid fa-sliders"></i> 압축 & 해상도
+          </button>
+          <button type="button" class="tab-btn" data-tab="tab-target-size">
+            <i class="fa-solid fa-bullseye"></i> 목표 용량 지정 (KB)
+          </button>
+          <button type="button" class="tab-btn" data-tab="tab-effects">
+            <i class="fa-solid fa-wand-magic-sparkles"></i> 필터 & 회전/보정
+          </button>
+          <button type="button" class="tab-btn" data-tab="tab-watermark">
+            <i class="fa-solid fa-stamp"></i> 워터마크 & 네이밍
+          </button>
+        </div>
+
+        <div class="tab-content-wrapper">
+          <!-- 탭 1: 기본 압축 & 해상도 -->
+          <div id="tab-compression" class="tab-pane active">
+            <div class="panel-sub-header">
+              <span class="sub-title"><i class="fa-solid fa-bolt-lightning"></i> 빠른 프리셋</span>
+              <div class="preset-buttons">
+                <button type="button" class="btn-preset active" data-preset="balanced">기본 (화질 80% / FHD / 원본포맷유지)</button>
+                <button type="button" class="btn-preset" data-preset="max-compression">최대 압축 (화질 60% / HD / WebP변환)</button>
+                <button type="button" class="btn-preset" data-preset="high-quality">고화질 (화질 92% / 원본해상도 / 원본포맷유지)</button>
+                <button type="button" class="btn-preset" data-preset="avif-ultra">AVIF 차세대 압축 (화질 75%)</button>
+              </div>
+            </div>
+
+            <div class="controls-grid">
+              <!-- 압축 화질 -->
+              <div class="control-group">
+                <div class="control-label">
+                  <label for="quality-range"><i class="fa-solid fa-gauge-high"></i> 압축 화질 Quality</label>
+                  <span id="quality-val" class="val-badge">80%</span>
+                </div>
+                <input type="range" id="quality-range" min="10" max="100" value="80" step="5">
+                <div class="range-marks">
+                  <span>극강 압축 (10%)</span>
+                  <span>권장 (80%)</span>
+                  <span>최고 화질 (100%)</span>
+                </div>
+              </div>
+
+              <!-- 해상도 리사이징 -->
+              <div class="control-group">
+                <label for="resize-select"><i class="fa-solid fa-expand"></i> 최대 해상도 (긴 축 기준)</label>
+                <select id="resize-select">
+                  <option value="original">원본 해상도 100% 유지</option>
+                  <option value="3840">4K Ultra HD (3840px)</option>
+                  <option value="2560">QHD (2560px)</option>
+                  <option value="1920" selected>Full HD (1920px - 웹/블로그 추천)</option>
+                  <option value="1280">HD (1280px - 이메일/문서용)</option>
+                  <option value="800">Mobile (800px - 메신저용)</option>
+                  <option value="custom">사용자 직접 지정(px)...</option>
+                </select>
+                <div id="custom-size-input" class="custom-size-container hidden">
+                  <input type="number" id="custom-max-px" placeholder="예: 1600" min="50" max="10000"> px
+                </div>
+              </div>
+
+              <!-- 출력 포맷 -->
+              <div class="control-group">
+                <label for="format-select"><i class="fa-solid fa-file-image"></i> 변환 파일 포맷</label>
+                <select id="format-select">
+                  <option value="original" selected>⭐ 원본 포맷 그대로 유지 (JPG➔JPG, PNG➔PNG)</option>
+                  <option value="image/webp">WebP (최신 고효율로 전체 일괄 변환)</option>
+                  <option value="image/avif">AVIF (차세대 초고효율 포맷으로 변환)</option>
+                  <option value="image/jpeg">JPEG / JPG (JPG로 일괄 변환)</option>
+                  <option value="image/png">PNG (PNG로 일괄 변환)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- 탭 2: 목표 용량 지정 (Target Size KB) -->
+          <div id="tab-target-size" class="tab-pane">
+            <div class="target-size-banner">
+              <div class="banner-icon"><i class="fa-solid fa-bullseye"></i></div>
+              <div>
+                <h4>스마트 자동 목표 용량 맞춤 (Binary Search Engine)</h4>
+                <p>원하는 최종 파일 용량(KB)을 입력하면, AI 자동 검색 알고리즘이 화질과 해상도를 자동으로 미세 조절하여 목표 용량에 딱 맞춰 압축합니다. (채용/공공기관/증명서 제출용)</p>
+              </div>
+            </div>
+
+            <div class="target-controls-row">
+              <div class="toggle-switch-container">
+                <input type="checkbox" id="target-mode-toggle" class="toggle-input">
+                <label for="target-mode-toggle" class="toggle-label"></label>
+                <span class="toggle-text">목표 용량 제한 모드 활성화</span>
+              </div>
+
+              <div class="target-kb-input-group">
+                <label for="target-kb-value">목표 파일 크기 제한:</label>
+                <div class="input-with-unit">
+                  <input type="number" id="target-kb-value" value="500" min="10" max="50000" step="10">
+                  <span class="unit">KB 이하</span>
+                </div>
+              </div>
+
+              <div class="quick-kb-pills">
+                <button type="button" class="btn-pill" data-kb="100">100 KB</button>
+                <button type="button" class="btn-pill" data-kb="200">200 KB</button>
+                <button type="button" class="btn-pill" data-kb="500">500 KB</button>
+                <button type="button" class="btn-pill" data-kb="1024">1 MB (1024KB)</button>
+                <button type="button" class="btn-pill" data-kb="2048">2 MB</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 탭 3: 필터 & 회전/보정 -->
+          <div id="tab-effects" class="tab-pane">
+            <div class="controls-grid grid-4-col">
+              <!-- 밝기 -->
+              <div class="control-group">
+                <div class="control-label">
+                  <label for="brightness-range"><i class="fa-solid fa-sun"></i> 밝기 (Brightness)</label>
+                  <span id="brightness-val" class="val-badge">100%</span>
+                </div>
+                <input type="range" id="brightness-range" min="50" max="150" value="100" step="1">
+              </div>
+
+              <!-- 명암 -->
+              <div class="control-group">
+                <div class="control-label">
+                  <label for="contrast-range"><i class="fa-solid fa-circle-half-stroke"></i> 명암 (Contrast)</label>
+                  <span id="contrast-val" class="val-badge">100%</span>
+                </div>
+                <input type="range" id="contrast-range" min="50" max="150" value="100" step="1">
+              </div>
+
+              <!-- 채도 -->
+              <div class="control-group">
+                <div class="control-label">
+                  <label for="saturation-range"><i class="fa-solid fa-droplet"></i> 채도 (Saturation)</label>
+                  <span id="saturation-val" class="val-badge">100%</span>
+                </div>
+                <input type="range" id="saturation-range" min="0" max="200" value="100" step="5">
+              </div>
+
+              <!-- 회전 & 샤프닝 -->
+              <div class="control-group">
+                <label><i class="fa-solid fa-rotate"></i> 회전 & 필터 옵션</label>
+                <div class="effect-actions-row">
+                  <button type="button" class="btn btn-small btn-outline" id="btn-rotate-left" title="왼쪽 90도 회전">
+                    <i class="fa-solid fa-rotate-left"></i> -90°
+                  </button>
+                  <button type="button" class="btn btn-small btn-outline" id="btn-rotate-right" title="오른쪽 90도 회전">
+                    <i class="fa-solid fa-rotate-right"></i> +90°
+                  </button>
+                  <label class="checkbox-label" title="리사이징 시 화질 선명도 보존">
+                    <input type="checkbox" id="chk-sharpen" checked> 샤프닝 보정
+                  </label>
+                  <label class="checkbox-label" title="흑백 사진 변환">
+                    <input type="checkbox" id="chk-grayscale"> 흑백 (Grayscale)
+                  </label>
+                </div>
+              </div>
+            </div>
+            <div class="reset-effects-row">
+              <button type="button" class="btn-text-only" id="btn-reset-effects">
+                <i class="fa-solid fa-arrow-rotate-left"></i> 보정 효과 초기화
+              </button>
+            </div>
+          </div>
+
+          <!-- 탭 4: 워터마크 & 네이밍 -->
+          <div id="tab-watermark" class="tab-pane">
+            <div class="controls-grid">
+              <!-- 워터마크 설정 -->
+              <div class="control-group">
+                <div class="toggle-switch-container">
+                  <input type="checkbox" id="watermark-toggle" class="toggle-input">
+                  <label for="watermark-toggle" class="toggle-label"></label>
+                  <span class="toggle-text"><i class="fa-solid fa-stamp"></i> 텍스트 워터마크 삽입</span>
+                </div>
+                <div id="watermark-options" class="watermark-inputs hidden">
+                  <input type="text" id="watermark-text" placeholder="예: ⓒ 2026 Sample Company" value="ⓒ Photo Compress Master">
+                  <div class="inline-selects">
+                    <select id="watermark-position">
+                      <option value="bottom-right">우측 하단 (Bottom Right)</option>
+                      <option value="bottom-left">좌측 하단 (Bottom Left)</option>
+                      <option value="center">중앙 (Center)</option>
+                      <option value="top-right">우측 상단 (Top Right)</option>
+                    </select>
+                    <select id="watermark-color">
+                      <option value="rgba(255,255,255,0.7)">흰색 반투명</option>
+                      <option value="rgba(0,0,0,0.6)">검은색 반투명</option>
+                      <option value="rgba(56,189,248,0.8)">스카이블루</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 파일명 규칙 -->
+              <div class="control-group">
+                <label for="naming-pattern"><i class="fa-solid fa-file-signature"></i> 변환 파일명 출력 규칙</label>
+                <select id="naming-pattern">
+                  <option value="suffix-min">원본이름_min.ext (예: photo_min.jpg)</option>
+                  <option value="suffix-opt">원본이름_opt.ext (예: photo_opt.jpg)</option>
+                  <option value="prefix-compressed">compressed_원본이름.ext</option>
+                  <option value="numbered">photo_01.ext, photo_02.ext (순번 지정)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 옵션: 압축 완료 즉시 자동 다운로드 옵션 -->
+        <div class="auto-download-bar">
+          <div class="toggle-switch-container">
+            <input type="checkbox" id="auto-download-toggle" class="toggle-input">
+            <label for="auto-download-toggle" class="toggle-label"></label>
+            <span class="toggle-text"><i class="fa-solid fa-wand-magic-sparkles"></i> 사진 추가 시 완료되는 즉시 자동으로 전체 다운로드 (Zero-Click)</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 드래그 & 드롭 영역 -->
+      <section id="drop-zone" class="drop-zone">
+        <input type="file" id="file-input" multiple accept="image/jpeg,image/png,image/webp,image/avif,image/bmp,image/gif" class="hidden-input">
+        <div class="drop-zone-content">
+          <div class="icon-circle">
+            <i class="fa-solid fa-cloud-arrow-up"></i>
+          </div>
+          <h3>여기에 사진을 드래그하거나 클릭하여 선택하세요</h3>
+          <p>JPG, PNG, WebP, AVIF, BMP, GIF 지원 (JPG는 JPG로, PNG는 PNG로 원본 포맷 유지)</p>
+          <button type="button" class="btn btn-primary btn-glow" id="btn-select-files">
+            <i class="fa-solid fa-folder-open"></i> 사진 파일 선택하기
+          </button>
+        </div>
+      </section>
+
+      <!-- 대형 다운로드 퀵 바 -->
+      <div id="quick-download-banner" class="quick-download-banner hidden">
+        <div class="banner-info">
+          <span class="banner-title"><i class="fa-solid fa-circle-check"></i> <strong id="quick-file-count">0</strong>개 사진 원본 포맷으로 압축 완료</span>
+          <span class="banner-desc" id="quick-size-desc">한 번의 클릭으로 전체 파일을 다운로드하세요</span>
+        </div>
+        <div class="banner-buttons">
+          <button type="button" class="btn btn-huge btn-success btn-glow" id="btn-quick-download-zip">
+            <i class="fa-solid fa-file-zipper"></i> ⚡ 전체 한번에 다운로드 (ZIP 묶음)
+          </button>
+          <button type="button" class="btn btn-huge btn-outline" id="btn-quick-download-each">
+            <i class="fa-solid fa-download"></i> 📂 개별 파일 자동 전체 다운로드
+          </button>
+        </div>
+      </div>
+
+      <!-- 결과 및 요약 통계 영역 -->
+      <section id="result-section" class="result-section hidden">
+        <div class="summary-card">
+          <div class="summary-stat">
+            <span class="stat-label">총 이미지</span>
+            <span class="stat-value" id="stat-count">0장</span>
+          </div>
+          <div class="summary-divider"></div>
+          <div class="summary-stat">
+            <span class="stat-label">원본 총 용량</span>
+            <span class="stat-value" id="stat-orig-size">0 MB</span>
+          </div>
+          <div class="summary-arrow"><i class="fa-solid fa-arrow-right"></i></div>
+          <div class="summary-stat highlight">
+            <span class="stat-label">압축 후 총 용량</span>
+            <span class="stat-value" id="stat-comp-size">0 MB</span>
+          </div>
+          <div class="summary-divider"></div>
+          <div class="summary-stat badge-stat">
+            <span class="stat-label">총 절감율</span>
+            <span class="save-badge" id="stat-saved-pct">0% 절감</span>
+          </div>
+          <div class="summary-actions">
+            <button type="button" class="btn btn-success btn-glow" id="btn-download-all">
+              <i class="fa-solid fa-file-zipper"></i> 전체 ZIP 다운로드
+            </button>
+            <button type="button" class="btn btn-primary" id="btn-download-each-all">
+              <i class="fa-solid fa-download"></i> 개별 파일 일괄 다운로드
+            </button>
+            <button type="button" class="btn btn-outline" id="btn-clear-all">
+              <i class="fa-solid fa-trash-can"></i> 전체 비우기
+            </button>
+          </div>
+        </div>
+
+        <!-- 이미지 카드 목록 -->
+        <div id="image-grid" class="image-grid">
+          <!-- app.js에서 카드 렌더링 -->
+        </div>
+      </section>
+    </main>
+
+    <!-- 분할 슬라이더 화질 비교 모달 -->
+    <div id="compare-modal" class="modal hidden">
+      <div class="modal-backdrop"></div>
+      <div class="modal-content modal-large">
+        <div class="modal-header">
+          <div class="modal-title-group">
+            <h3 id="modal-filename">인터랙티브 화질 비교 뷰어</h3>
+            <span class="badge-hint"><i class="fa-solid fa-arrows-left-right"></i> 중앙 슬라이더를 드래그하여 원본과 압축본을 비교하세요</span>
+          </div>
+          <button type="button" class="btn-close" id="btn-close-modal"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body">
+          <div class="split-viewer-container" id="split-viewer">
+            <!-- 원본 이미지 (밑바탕) -->
+            <img id="modal-img-orig" src="" alt="원본 이미지" class="split-img orig">
+            
+            <!-- 압축 이미지 (오버레이 클리핑) -->
+            <div class="split-overlay" id="split-overlay">
+              <img id="modal-img-comp" src="" alt="압축 이미지" class="split-img comp">
+            </div>
+
+            <!-- 분할 핸들 (슬라이더) -->
+            <div class="split-handle" id="split-handle">
+              <div class="handle-line"></div>
+              <div class="handle-circle">
+                <i class="fa-solid fa-chevron-left"></i>
+                <i class="fa-solid fa-chevron-right"></i>
+              </div>
+            </div>
+
+            <!-- 라벨 -->
+            <div class="split-label left">원본 (<span id="modal-orig-info"></span>)</div>
+            <div class="split-label right">압축본 (<span id="modal-comp-info"></span>)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 푸터 -->
+    <footer class="app-footer">
+      <p>Photo Compress Master PRO &copy; 2026 - 브라우저 메모리 기반 100% 로컬 가속 엔진</p>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
